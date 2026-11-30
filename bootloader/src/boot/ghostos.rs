@@ -86,7 +86,7 @@ pub fn boot(state: &mut State) {
     unsafe {
         let kernel: extern "sysv64" fn(&common::BootInfo) -> ! = core::mem::transmute(kernel_entry);
         let _ = uefi::system::with_stdout(|stdout| {
-            writeln!(stdout, "--- --- --- Launching GhostOS Kernel --- --- ---")
+            writeln!(stdout, "--- --- --- Launching GhostOS Kernel --- --- ---\n")
         });
 
         let mmap = boot::exit_boot_services(None);
