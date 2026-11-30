@@ -1,3 +1,4 @@
+use crate::boot::{chain, ghostos};
 use crate::config::{Config, demo_config};
 use crate::{boot::linux, gfx};
 
@@ -215,14 +216,14 @@ impl State {
                             stdout.write_str("Select key pressed\n").ok();
                         }
                     } else if key == crate::char16('e') {
-                        // seloglf.page = Page::EditCmds;
+                        // self.page = Page::EditCmds;
                         linux::boot(
                             self,
-                            uefi::cstr16!("\\vmlinuz-linux"),
-                            "root=UUID=0715e0a0-109a-4502-82c7-a41efb7ff551 rw initrd=\\initramfs-linux.img",
+                            uefi::cstr16!("\\vmlinuz-linux-lts"),
+                            "root=UUID=191d3b8b-a379-490f-87bd-287b8585bedd rw resume=UUID=191d3b8b-a379-490f-87bd-287b8585bedd resume_offset=11245568 initrd=\\initramfs-linux-lts.img",
                         );
                     } else if key == crate::char16('t') {
-                        self.page = Page::Terminal;
+                        ghostos::boot(self);
                     }
                 }
                 Key::Special(code) => match code {

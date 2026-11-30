@@ -1,10 +1,14 @@
-use alloc::vec::Vec;
+use core::ptr::{null, null_mut};
+
+use alloc::format;
+use alloc::{fmt::format, vec::Vec};
 use elf::{ElfBytes, endian::AnyEndian, segment};
 use uefi::{boot, cstr16};
 
 use crate::state::State;
 
 pub fn boot(state: &mut State) {
+    log::info!("GhostOS Boot called\n");
     let fs = &mut state.filesys;
 
     let buffer = fs
@@ -21,6 +25,7 @@ pub fn boot(state: &mut State) {
     let mut kernel_entry = elf.ehdr.e_entry;
     let mut set_kernel_offset = false;
 
+    log::info!("Starting for loop\n");
     for header in phdrs {
         if header.p_type != elf::abi::PT_LOAD {
             continue;
@@ -53,5 +58,34 @@ pub fn boot(state: &mut State) {
             mem_size: header.p_memsz,
             align: header.p_align,
         });
+    }
+    log::info!("For loop ended\n");
+
+    let framebuffer = state.gfx_engine.as_mut().unwrap().buffer.to_ref();
+    log::info!("framebuffer = {:p}", &framebuffer);
+    log::info!(
+        "actual = {:p}",
+        state.gfxop.as_mut().unwrap().frame_buffer().as_mut_ptr()
+    );
+
+    log::info!("Creating boot_info\n");
+    let boot_info = common::BootInfo {
+        framebuffer,
+        memory_map: common::mmap::MemoryMap::new(null(), 0),
+        prog_headers: &mut common::phdrs::Headers {
+            ptr: null_mut::<common::phdrs::ProgramHeader>(),
+            len: 0,
+        } as *mut common::phdrs::Headers,
+    };
+
+    // Launching kernel
+    unsafe {
+        let kernel: extern "sysv64" fn(&common::BootInfo) -> ! = core::mem::transmute(kernel_entry);
+        log::info!(
+            "Exiting Boot services...\r\n--- --- --- Launching GhostOS Kernel --- --- ---\n"
+        );
+
+        let _ = boot::exit_boot_services(None);
+        kernel(&boot_info);
     }
 }

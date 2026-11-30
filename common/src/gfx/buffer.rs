@@ -39,9 +39,9 @@ impl From<(usize, usize)> for Resolution {
 
 #[derive(Debug)]
 pub struct Buffer<T> {
+    pub frame: T,
     pub res: Resolution,
     pitch: usize,
-    pub frame: T,
 }
 
 pub type BufferRef<'a> = Buffer<&'a mut [Color]>;
@@ -53,6 +53,10 @@ where
 {
     pub fn new(res: Resolution, pitch: usize, frame: T) -> Self {
         Self { res, pitch, frame }
+    }
+
+    pub fn to_ref(&mut self) -> BufferRef {
+        Buffer::new(self.res, self.pitch, self.frame.as_mut())
     }
 
     #[inline]

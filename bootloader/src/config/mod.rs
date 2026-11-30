@@ -6,6 +6,7 @@ mod object;
 mod parser;
 mod token;
 
+use alloc::vec;
 use alloc::vec::Vec;
 use alloc::{borrow::ToOwned, string::String};
 use uefi::fs::{FileSystem, Path};
@@ -38,5 +39,9 @@ impl Config {
 }
 
 pub fn demo_config() -> Config {
-    core::todo!();
+    Config {
+        source: vec![],
+        theme: "default".to_owned(),
+        entries: vec![],
+    }
 }

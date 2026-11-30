@@ -3,8 +3,8 @@
 
 extern crate common;
 
-mod bootstrap;
-mod memory;
+// mod bootstrap;
+// mod memory;
 
 use core::panic::PanicInfo;
 
@@ -12,7 +12,7 @@ use core::panic::PanicInfo;
 pub extern "sysv64" fn kernel_main(boot_info: &mut common::BootInfo) -> ! {
     let mut i: usize = 0;
     while i < 1920 * 1080 {
-        boot_info.framebuffer.frame[i] = (255 << 24) | ((i as u32) << 16) | ((i as u32) << 8);
+        // boot_info.framebuffer.frame[i] = (255 << 24) | ((i as u32) << 16) | ((i as u32) << 8);
         i += 1;
     }
 
