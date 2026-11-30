@@ -79,8 +79,6 @@ impl PageTableEntry {
     }
 
     // TODO: use these bits 6, 8, 9-11, 52-62 in the future.
-    // Bit 6, Bit 8, Bits 9 to 11 and Bits 52 to 62 are
-    // ingored by hardware and are avariable for OS use.
 
     #[inline(always)]
     pub fn is_present(self) -> bool {
@@ -113,7 +111,7 @@ impl PageTableEntry {
     }
 
     #[inline(always)]
-    pub fn is_no_execute(self) -> bool {
+    pub fn is_execute_disabled(self) -> bool {
         self.0 >> 63 == 0b1
     }
 

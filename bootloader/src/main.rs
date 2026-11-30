@@ -1,96 +1,69 @@
-#![allow(dead_code)]
 #![no_std]
 #![no_main]
 
-extern crate alloc;
+pub extern crate alloc;
 
-use alloc::string::String;
-use core::time::Duration;
-use uefi::proto::console::text::{Key, ScanCode};
-use uefi::{Char16, prelude::*};
+use core::{fmt::Write, time::Duration};
+use uefi::{
+    Char16,
+    prelude::*,
+    proto::console::gop::{BltOp, BltPixel},
+};
 
-use crate::ghost::gfx::render;
+mod boot;
+mod config;
+mod gfx;
+mod state;
 
-mod ghost;
+use state::State;
 
-fn keypress_handler(g_host: &mut ghost::Ghost) -> u32 {
-    let enter_key = Char16::try_from('\r').unwrap();
-    let t_key = Char16::try_from('t').unwrap();
-    let s_key = Char16::try_from('s').unwrap();
-    let e_key = Char16::try_from('e').unwrap();
-
-    if let Ok(key) = g_host.stdin.read_key()
-        && let Some(key) = key
-    {
-        match key {
-            Key::Printable(key) => {
-                if key == enter_key {
-                    log::info!("BOOT key pressed");
-                    ghost::boot::ghostos::boot(g_host);
-                    return 1;
-                } else if key == t_key {
-                    log::info!("TERMINAL key pressed");
-                    ghost::boot::chainload::boot(g_host, cstr16!("\\test\\ghost.efi"))
-                } else if key == e_key {
-                    log::info!("EDIT key pressed");
-                } else if key == s_key {
-                    log::info!("SCREENSHOT key pressed");
-                }
-            }
-            Key::Special(code) => match code {
-                ScanCode::UP | ScanCode::LEFT => {
-                    log::info!("UP or LEFT key pressed");
-                }
-                ScanCode::DOWN | ScanCode::RIGHT => {
-                    log::info!("DOWN or RIGHT key pressed");
-                }
-                ScanCode::HOME => {
-                    log::info!("HOME key pressed");
-                }
-                ScanCode::END => {
-                    log::info!("END key pressed");
-                }
-                ScanCode::ESCAPE => {
-                    log::info!("ESCAPE key pressed");
-                    return 1;
-                }
-                _ => {}
-            },
-        }
-    };
-    0
+/// WARNING: Do not use this function on dynamic values!
+#[inline]
+pub fn char16(c: char) -> Char16 {
+    unsafe { Char16::from_u16_unchecked(c as u16) }
 }
 
 #[entry]
 fn main() -> Status {
     uefi::helpers::init().unwrap();
 
-    let mut g_host = ghost::Ghost::init();
-    log::info!("Ghost initialized successfully ...");
+    // Initialize the bootloader.
+    let mut state = State::init(); // INFO: This is owned here to its eternal depths.
 
-    if let Some(gfx) = &mut g_host.gfx {
-        gfx.set_res(1920, 1080);
+    // Hello World
+    if let Some(stdout) = state.stdout.as_mut() {
+        stdout.write_str("Hello from Ghost!\n").ok();
     }
 
-    let html = g_host
-        .fs
-        .read_to_string(cstr16!("\\ghost\\themes\\default\\index.html"))
-        .unwrap();
-
-    let mut engine = render::Engine::new(render::RawData {
-        html,
-        css: String::new(),
-    });
-
+    // Main Loop
     loop {
-        if let Some(gfx) = &mut g_host.gfx {
-            gfx.render(&mut engine);
+        // Register Keypress
+        state.register_keypress();
+
+        // Handle State Changes
+        if state.handle().is_err() {
+            break; // NOTE: The error is only returned by keypress 'q' for Quitting
         }
-        let s = keypress_handler(&mut g_host);
-        if s == 1 {
-            break;
+
+        // Update UI
+        if let Some(gfxop) = state.gfxop.as_mut()
+            && let Some(engine) = state.gfx_engine.as_mut()
+        {
+            engine.update();
+            let _ = gfxop.blt(BltOp::BufferToVideo {
+                buffer: unsafe {
+                    core::slice::from_raw_parts(
+                        engine.buffer.frame.as_ptr().cast::<BltPixel>(),
+                        engine.buffer.frame.len(),
+                    )
+                },
+                src: uefi::proto::console::gop::BltRegion::Full,
+                dest: (0, 0),
+                dims: engine.buffer.res.as_tup(),
+            });
         }
-        boot::stall(Duration::from_millis(10));
+
+        uefi::boot::stall(Duration::from_millis(16));
     }
 
     Status::SUCCESS

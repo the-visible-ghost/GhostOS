@@ -1,0 +1,5 @@
+# GhostOS
+
+Just me having fun.
+
+## REMINDER TO MYSELF: BUILD FIRST, OPTIMIZE LATER

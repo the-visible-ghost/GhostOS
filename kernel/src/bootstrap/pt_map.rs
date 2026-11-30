@@ -57,10 +57,6 @@ pub fn linear(
         //     pte.set_read_write();
         // }
 
-        // pte.set_no_execute();
-        pte.clear_no_execute();
-        pte.set_read_write();
-
         index += 1;
     }
 }

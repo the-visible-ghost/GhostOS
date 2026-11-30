@@ -4,12 +4,18 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-uefi = { version = "0.37.0", features = ["alloc", "global_allocator", "logger", "panic_handler"] }
+uefi = { version = "0.37.0", features = [
+    "alloc",
+    "global_allocator",
+    "logger",
+    "panic_handler",
+] }
 ab_glyph = { version = "0.2.32", default-features = false, features = ["libm"] }
 elf = { version = "0.8.0", default-features = false }
 hashbrown = "0.17.1"
 log = "0.4.29"
 common = { path = "../common" }
+strum = { version = "0.28.0", default-features = false, features = ["derive"] }
 
 [[bin]]
 name = "bootloader"

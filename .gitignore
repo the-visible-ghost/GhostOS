@@ -2,3 +2,5 @@
 temp
 sysroot
 build
+**.old**
+**.tmp
