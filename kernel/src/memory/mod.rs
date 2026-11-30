@@ -1,4 +1,4 @@
-pub mod allocator;
+// pub mod allocator;
 pub mod map;
 pub mod paging;
 

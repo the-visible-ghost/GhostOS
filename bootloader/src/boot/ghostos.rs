@@ -73,8 +73,18 @@ pub fn boot(state: &mut State) {
         )
     }));
 
+    let gfxop = state.gfxop.as_mut().unwrap();
     let boot_info = common::BootInfo {
-        framebuffer: state.gfx_engine.as_mut().unwrap().buffer.as_ref(),
+        framebuffer: common::gfx::buffer::BufferRef::new(
+            common::gfx::buffer::Resolution::from(gfxop.current_mode_info().resolution()),
+            gfxop.current_mode_info().stride(),
+            unsafe {
+                core::slice::from_raw_parts_mut(
+                    gfxop.frame_buffer().as_mut_ptr().cast(),
+                    gfxop.frame_buffer().size(),
+                )
+            },
+        ),
         memory_map: common::mmap::MemoryMap::new(mmap_entries.as_ptr(), mmap_entries.len()),
         prog_headers: &mut common::phdrs::Headers {
             ptr: prog_headers.as_mut_ptr(),

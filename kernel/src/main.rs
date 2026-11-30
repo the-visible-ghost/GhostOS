@@ -3,8 +3,8 @@
 
 extern crate common;
 
-// mod bootstrap;
-// mod memory;
+mod bootstrap;
+mod memory;
 
 use core::panic::PanicInfo;
 

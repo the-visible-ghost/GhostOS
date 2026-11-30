@@ -11,15 +11,41 @@ section .bss
 section .text
     global _start
 
+    ; extern bootstrap
+    ; extern kernel_main
+
 _start:
     ; Temp stack setup
     lea rbp, [rel __stack_bottom]
     mov rsp, rbp
 
+    ; Save boot_info ptr
+    push [rdi]
+
+    ; Fill a cool gradient
     mov rdi, 0x80000000 ; HARDCODED --- GOP framebuffer ptr
     mov rsi, 0x0000FFFF000000FF ; Colors
     lea rax, [rel fill_gradient]
     call rax
+
+    ; Recover boot_info ptr
+    pop rdi
+
+    ; Disable IRQs
+    cli
+
+    ; Takeover Paging
+    ; NOTE: Dont forget to pass args
+
+    ; lea rax, [rel bootstrap]
+    ; call bootstrap
+
+    ; Enable IRQs
+    sti
+
+    ; call kernel_main
+    ; lea rax, [rel kernel_main]
+    ; jmp rax
 
 halt: jmp $
 

@@ -48,33 +48,13 @@ kernel-release: _entry
 build: bootloader kernel
 build-release: bootloader-release kernel-release
 
-run-sdl:
-    @echo -e "\n=> Running qemu with SDL backend"
-    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
+run:
+    @echo -e "\n=> Running in qemu-system-x86_64"
+    @qemu-system-{{ARCH}} --enable-kvm -m {{SYSTEM_RAM}} \
         -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
         -drive format=raw,file=fat:rw:{{IMG_PATH}} \
-        -serial stdio -display sdl,full-screen=on
-
-run-gtk:
-    @echo -e "\n=> Running qemu with GTK backend"
-    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
-        -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
-        -drive format=raw,file=fat:rw:{{IMG_PATH}} \
-        -serial stdio -display gtk,full-screen=on
-
-run-sdl-monitor:
-    @echo -e "\n=> Running qemu [monitor mode] with SDL backend"
-    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
-        -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
-        -drive format=raw,file=fat:rw:{{IMG_PATH}} \
-        -monitor stdio -display sdl,full-screen=on
-
-run-gtk-monitor:
-    @echo -e "\n=> Running qemu [monitor mode] with GTK backend"
-    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
-        -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
-        -drive format=raw,file=fat:rw:{{IMG_PATH}} \
-        -monitor stdio -display gtk,full-screen=on
+        -display gtk,zoom-to-fit=on,show-tabs=on,full-screen=on \
+        -serial mon:stdio -serial vc -monitor vc
 
 clean:
     rm -rf ./kernel/build
