@@ -21,6 +21,9 @@ _entry:
     mkdir -p ./kernel/build
     nasm -f elf64 -o ./kernel/build/entry.o ./kernel/src/entry.asm
 
+entry-krnl: _entry
+    ld -static --emit-relocs -T ./kernel/linker.ld -o ./sysroot/boot/ghost-krnl ./kernel/build/entry.o
+
 kernel: _entry
     cargo build -p kernel \
         --target {{ARCH}}-unknown-none \
@@ -45,11 +48,33 @@ kernel-release: _entry
 build: bootloader kernel
 build-release: bootloader-release kernel-release
 
-run:
-    qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
+run-sdl:
+    @echo -e "\n=> Running qemu with SDL backend"
+    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
         -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
         -drive format=raw,file=fat:rw:{{IMG_PATH}} \
         -serial stdio -display sdl,full-screen=on
+
+run-gtk:
+    @echo -e "\n=> Running qemu with GTK backend"
+    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
+        -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
+        -drive format=raw,file=fat:rw:{{IMG_PATH}} \
+        -serial stdio -display gtk,full-screen=on
+
+run-sdl-monitor:
+    @echo -e "\n=> Running qemu [monitor mode] with SDL backend"
+    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
+        -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
+        -drive format=raw,file=fat:rw:{{IMG_PATH}} \
+        -monitor stdio -display sdl,full-screen=on
+
+run-gtk-monitor:
+    @echo -e "\n=> Running qemu [monitor mode] with GTK backend"
+    @qemu-system-{{ARCH}} -s -enable-kvm -m {{SYSTEM_RAM}} \
+        -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
+        -drive format=raw,file=fat:rw:{{IMG_PATH}} \
+        -monitor stdio -display gtk,full-screen=on
 
 clean:
     rm -rf ./kernel/build

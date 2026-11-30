@@ -55,7 +55,7 @@ where
         Self { res, pitch, frame }
     }
 
-    pub fn to_ref(&mut self) -> BufferRef {
+    pub fn as_ref(&mut self) -> BufferRef<'_> {
         Buffer::new(self.res, self.pitch, self.frame.as_mut())
     }
 

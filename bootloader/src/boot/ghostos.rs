@@ -1,14 +1,14 @@
-use core::ptr::{null, null_mut};
-
-use alloc::format;
-use alloc::{fmt::format, vec::Vec};
-use elf::{ElfBytes, endian::AnyEndian, segment};
-use uefi::{boot, cstr16};
+use alloc::vec::Vec;
+use core::fmt::Write;
+use elf::{ElfBytes, endian::AnyEndian};
+use uefi::{
+    boot, cstr16,
+    mem::memory_map::{MemoryMap, MemoryMapMut},
+};
 
 use crate::state::State;
 
 pub fn boot(state: &mut State) {
-    log::info!("GhostOS Boot called\n");
     let fs = &mut state.filesys;
 
     let buffer = fs
@@ -25,7 +25,6 @@ pub fn boot(state: &mut State) {
     let mut kernel_entry = elf.ehdr.e_entry;
     let mut set_kernel_offset = false;
 
-    log::info!("Starting for loop\n");
     for header in phdrs {
         if header.p_type != elf::abi::PT_LOAD {
             continue;
@@ -59,33 +58,38 @@ pub fn boot(state: &mut State) {
             align: header.p_align,
         });
     }
-    log::info!("For loop ended\n");
 
-    let framebuffer = state.gfx_engine.as_mut().unwrap().buffer.to_ref();
-    log::info!("framebuffer = {:p}", &framebuffer);
-    log::info!(
-        "actual = {:p}",
-        state.gfxop.as_mut().unwrap().frame_buffer().as_mut_ptr()
-    );
+    // Adapting UEFI memory map
+    let mut uefi_mmap = boot::memory_map(boot::MemoryType::LOADER_DATA)
+        .expect("Unable to fetch the UEFI memory map");
+    uefi_mmap.sort();
+    let mut mmap_entries = Vec::with_capacity(uefi_mmap.len());
+    mmap_entries.extend(uefi_mmap.entries().map(|entry| {
+        common::mmap::MemoryEntry::new(
+            entry.ty.0,
+            entry.phys_start,
+            entry.virt_start,
+            entry.page_count,
+        )
+    }));
 
-    log::info!("Creating boot_info\n");
     let boot_info = common::BootInfo {
-        framebuffer,
-        memory_map: common::mmap::MemoryMap::new(null(), 0),
+        framebuffer: state.gfx_engine.as_mut().unwrap().buffer.as_ref(),
+        memory_map: common::mmap::MemoryMap::new(mmap_entries.as_ptr(), mmap_entries.len()),
         prog_headers: &mut common::phdrs::Headers {
-            ptr: null_mut::<common::phdrs::ProgramHeader>(),
-            len: 0,
+            ptr: prog_headers.as_mut_ptr(),
+            len: prog_headers.len() as u64,
         } as *mut common::phdrs::Headers,
     };
 
     // Launching kernel
     unsafe {
         let kernel: extern "sysv64" fn(&common::BootInfo) -> ! = core::mem::transmute(kernel_entry);
-        log::info!(
-            "Exiting Boot services...\r\n--- --- --- Launching GhostOS Kernel --- --- ---\n"
-        );
+        let _ = uefi::system::with_stdout(|stdout| {
+            writeln!(stdout, "--- --- --- Launching GhostOS Kernel --- --- ---")
+        });
 
-        let _ = boot::exit_boot_services(None);
+        let mmap = boot::exit_boot_services(None);
         kernel(&boot_info);
     }
 }

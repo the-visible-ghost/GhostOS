@@ -1,8 +1,9 @@
-use crate::boot::{chain, ghostos};
-use crate::config::{Config, demo_config};
-use crate::{boot::linux, gfx};
+use crate::{
+    boot::{ghostos, linux},
+    config::{Config, demo_config},
+    gfx,
+};
 
-use alloc::format;
 use core::fmt::Write;
 
 use uefi::{
@@ -134,7 +135,7 @@ impl State {
         };
 
         // Load config.
-        let config = Config::load(&mut filesys).unwrap_or(demo_config());
+        let config = Config::load(&mut filesys).unwrap_or_else(demo_config);
 
         // Clear Standard Output
         if let Some(stdout) = stdout.as_mut() {
@@ -144,33 +145,21 @@ impl State {
         // Set Graphis Resolution
         let mut gfx_engine = None;
         if let Some(gfxop) = gfxop.as_mut()
-            && let Some(res) = gfxop
+            && let Some(mode) = gfxop
                 .modes()
-                .max_by_key(|mode| {
-                    let (width, height) = mode.info().resolution();
-                    // if let Some(stdout) = stdout.as_mut() {
-                    //     stdout
-                    //         .write_str(format!("Res: {} x {}\n", width, height).as_str())
-                    //         .ok();
-                    // }
-                    width * height
-                })
-                .map(|mode| {
-                    let _err = gfxop.set_mode(&mode);
-                    gfx_engine = Some(gfx::engine::Engine::load_theme(
-                        &config.theme,
-                        mode.info(),
-                        &mut filesys,
-                    ));
-                    mode.info().resolution()
-                })
+                // .max_by_key(|mode| {
+                //     let (width, height) = mode.info().resolution();
+                //     width * height
+                // })
+                .find(|mode| mode.info().resolution() == (1920, 1080))
         {
-            #[allow(clippy::collapsible_if)]
-            if let Some(stdout) = stdout.as_mut() {
-                stdout
-                    .write_str(format!("Max Res: {} x {}\n", res.0, res.1).as_str())
-                    .ok();
-            }
+            let _err = gfxop.set_mode(&mode);
+
+            gfx_engine = Some(gfx::engine::Engine::load_theme(
+                &config.theme,
+                mode.info(),
+                &mut filesys,
+            ));
         }
 
         State {
@@ -215,6 +204,7 @@ impl State {
                         if let Some(stdout) = self.stdout.as_mut() {
                             stdout.write_str("Select key pressed\n").ok();
                         }
+                        ghostos::boot(self);
                     } else if key == crate::char16('e') {
                         // self.page = Page::EditCmds;
                         linux::boot(
@@ -223,7 +213,7 @@ impl State {
                             "root=UUID=191d3b8b-a379-490f-87bd-287b8585bedd rw resume=UUID=191d3b8b-a379-490f-87bd-287b8585bedd resume_offset=11245568 initrd=\\initramfs-linux-lts.img",
                         );
                     } else if key == crate::char16('t') {
-                        ghostos::boot(self);
+                        self.page = Page::Terminal;
                     }
                 }
                 Key::Special(code) => match code {

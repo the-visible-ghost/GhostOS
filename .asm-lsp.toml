@@ -1,0 +1,13 @@
+[language]
+flavour = "nasm"
+arch = "x86_64"
+
+[default_config]
+version = "0.10.0"
+assembler = "nasm"
+instruction_set = "x86-64"
+
+[opts]
+compiler = "nasm"
+diagnostics = true
+default_diagnostics = true
