@@ -34,6 +34,6 @@ pub extern "sysv64" fn kernel_main(boot_info: &mut common::BootInfo) -> ! {
 }
 
 #[panic_handler]
-fn panic(_info: &PanicInfo) -> ! {
+fn _panic(_info: &PanicInfo) -> ! {
     loop {}
 }

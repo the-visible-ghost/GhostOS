@@ -2,13 +2,11 @@
 
 pub extern crate alloc;
 
-use gfx::buffer::Buffer;
-
-use crate::{gfx::buffer::BufferRef, mmap::MemoryMap, phdrs::Headers};
-
 pub mod gfx;
 pub mod mmap;
 pub mod phdrs;
+
+use crate::{gfx::buffer::BufferRef, mmap::MemoryMap, phdrs::Headers};
 
 #[repr(C)]
 #[derive(Debug)]

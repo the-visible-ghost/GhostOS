@@ -201,9 +201,6 @@ impl State {
                         return Err(()); // Quit on q pressed
                     } else if key == crate::char16('\r') || key == crate::char16(' ') {
                         // TODO: Run the selection.
-                        if let Some(stdout) = self.stdout.as_mut() {
-                            stdout.write_str("Select key pressed\n").ok();
-                        }
                         ghostos::boot(self);
                     } else if key == crate::char16('e') {
                         // self.page = Page::EditCmds;

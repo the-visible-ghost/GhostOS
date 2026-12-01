@@ -20,10 +20,10 @@ _start:
     mov rsp, rbp
 
     ; Save boot_info ptr
-    push [rdi]
+    push rdi
 
     ; Fill a cool gradient
-    mov rdi, 0x80000000 ; HARDCODED --- GOP framebuffer ptr
+    mov rdi, [rdi] ; Framebuffer PTR
     mov rsi, 0x0000FFFF000000FF ; Colors
     lea rax, [rel fill_gradient]
     call rax

@@ -30,11 +30,6 @@ fn main() -> Status {
     // Initialize the bootloader.
     let mut state = State::init(); // INFO: This is owned here to its eternal depths.
 
-    // Hello World
-    if let Some(stdout) = state.stdout.as_mut() {
-        stdout.write_str("Hello from Ghost!\n").ok();
-    }
-
     // Main Loop
     loop {
         // Register Keypress

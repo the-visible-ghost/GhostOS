@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-uefi = { version = "0.37.0", features = [
+uefi = { version = "0.41.0", features = [
     "alloc",
     "global_allocator",
     "logger",
@@ -20,9 +20,3 @@ strum = { version = "0.28.0", default-features = false, features = ["derive"] }
 [[bin]]
 name = "bootloader"
 path = "src/main.rs"
-
-[profile.dev]
-panic = "abort"
-
-[profile.release]
-panic = "abort"
