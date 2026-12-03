@@ -12,6 +12,7 @@ section .bss
     stack_bottom: resb 0x100000 ; 1 MB
     stack_top:
 
+    ; Temp IDT
     temp_idt: resb 0x1000
 
 
@@ -47,10 +48,9 @@ _start:
 
     ; Call Bootstrap
     push rdi
-    lea rdi, [rel gdt_start]
-    mov rsi, 5
+    lea rsi, [rel gdt_start]
+    mov rdx, 5
     call bootstrap
-    call load_temp_idt
     pop rdi
 
     ; Enable IRQs
