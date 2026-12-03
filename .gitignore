@@ -4,3 +4,4 @@ sysroot
 build
 **.old**
 **.tmp
+**.log
