@@ -1,17 +1,17 @@
 #![no_std]
 
-pub extern crate alloc;
-
 pub mod gfx;
 pub mod mmap;
 pub mod phdrs;
 
-use crate::{gfx::buffer::BufferRef, mmap::MemoryMap, phdrs::Headers};
+use uefi::mem::memory_map::MemoryMapOwned;
 
-#[repr(C)]
+use crate::{gfx::buffer::BufferRef, phdrs::ProgramHeader};
+
+#[repr(C, align(8))]
 #[derive(Debug)]
 pub struct BootInfo<'a> {
     pub framebuffer: BufferRef<'a>,
-    pub memory_map: MemoryMap,
-    pub prog_headers: *mut Headers,
+    pub memory_map: MemoryMapOwned,
+    pub prog_headers: &'a [ProgramHeader],
 }

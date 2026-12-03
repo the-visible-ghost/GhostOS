@@ -7,7 +7,7 @@ use hashbrown::HashMap;
 use uefi::{fs::FileSystem, proto::console::gop::ModeInfo};
 
 use common::gfx::{
-    buffer::{Buffer, BufferOwned, Resolution},
+    buffer::{Buffer, Resolution},
     color::Color,
 };
 
@@ -28,7 +28,7 @@ impl Engine {
         let resolution = Resolution::from(mode_info.resolution());
 
         Self {
-            buffer: BufferOwned::new(
+            buffer: Buffer::new(
                 resolution,
                 mode_info.stride(),
                 vec![Color::new(0, 0, 0, 0); resolution.num_pixels()],

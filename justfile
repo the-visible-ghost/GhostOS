@@ -48,6 +48,15 @@ kernel-release: _entry
 build: bootloader kernel
 build-release: bootloader-release kernel-release
 
+run-debug:
+    @echo -e "\n=> Running in qemu-system-x86_64 with debug mode"
+    @qemu-system-{{ARCH}} --enable-kvm -m {{SYSTEM_RAM}} \
+        -no-reboot -no-shutdown -d int,cpu_reset,guest_errors -D qemu.log \
+        -drive if=pflash,format=raw,readonly=on,file=./temp/OVMF.4m.fd \
+        -drive format=raw,file=fat:rw:{{IMG_PATH}} \
+        -display gtk,zoom-to-fit=on,show-tabs=on,full-screen=on \
+        -serial mon:stdio -serial vc -monitor vc
+
 run:
     @echo -e "\n=> Running in qemu-system-x86_64"
     @qemu-system-{{ARCH}} --enable-kvm -m {{SYSTEM_RAM}} \

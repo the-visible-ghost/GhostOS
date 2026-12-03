@@ -2,6 +2,7 @@
 use core::fmt;
 
 #[repr(C)]
+#[derive(Debug)]
 pub struct Headers {
     pub ptr: *mut ProgramHeader,
     pub len: u64,

@@ -1,7 +1,7 @@
 use super::Position;
 use super::color::Color;
 
-use alloc::vec::Vec;
+// use alloc::vec::Vec;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Resolution {
@@ -45,7 +45,7 @@ pub struct Buffer<T> {
 }
 
 pub type BufferRef<'a> = Buffer<&'a mut [Color]>;
-pub type BufferOwned = Buffer<Vec<Color>>;
+// pub type BufferOwned = Buffer<Vec<Color>>;
 
 impl<T> Buffer<T>
 where

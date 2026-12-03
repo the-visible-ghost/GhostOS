@@ -2,52 +2,197 @@ default rel
 bits 64
 
 section .bss
+    ; GDT
+    align 8
+    gdt_start: resq 5
+    gdt_end:
+
     ; Kernel Stack
     align 16
-    __stack_top: resb 0x100000 ; 1 MB
-    __stack_bottom:
+    stack_bottom: resb 0x100000 ; 1 MB
+    stack_top:
+
+    temp_idt: resb 0x1000
 
 
 section .text
     global _start
+    global com_print:function
+    global isr_fatal:function
+    global load_gdt:function
+    global load_temp_idt:function
 
-    ; extern bootstrap
-    ; extern kernel_main
+    extern bootstrap
+    extern kernel_main
 
 _start:
     ; Temp stack setup
-    lea rbp, [rel __stack_bottom]
+    lea rbp, [rel stack_top]
     mov rsp, rbp
 
-    ; Save boot_info ptr
+    push rbp
+
+
+    ; Gradient Purple -> Red Start
     push rdi
-
-    ; Fill a cool gradient
     mov rdi, [rdi] ; Framebuffer PTR
-    mov rsi, 0x0000FFFF000000FF ; Colors
-    lea rax, [rel fill_gradient]
-    call rax
-
-    ; Recover boot_info ptr
+    mov rsi, 0x00AA00FF00FF0000 ; Colors
+    call fill_gradient
     pop rdi
+    ; Gradient Purple -> Red end
+
 
     ; Disable IRQs
     cli
 
-    ; Takeover Paging
-    ; NOTE: Dont forget to pass args
-
-    ; lea rax, [rel bootstrap]
-    ; call bootstrap
+    ; Call Bootstrap
+    push rdi
+    lea rdi, [rel gdt_start]
+    mov rsi, 5
+    call bootstrap
+    call load_temp_idt
+    pop rdi
 
     ; Enable IRQs
-    sti
+    ; sti
 
-    ; call kernel_main
-    ; lea rax, [rel kernel_main]
-    ; jmp rax
 
-halt: jmp $
+    ; Gradient Cyan -> Blue Start
+    push rdi
+    mov rdi, [rdi] ; Framebuffer PTR
+    mov rsi, 0x0000FFFF000000FF ; Colors
+    call fill_gradient
+    pop rdi
+    ; Gradient Cyan -> Blue end
+
+
+    sub rsp, 8 ; align stack
+    call kernel_main
+    add rsp, 8 ; again mis-align
+    pop rbp
+
+    jmp halt
+
+load_temp_idt:
+    lea rdi, [rel temp_idt]
+    lea rax, [rel isr_fatal]
+
+    mov word [rdi + 0], ax
+    mov word [rdi + 2],0x08
+    mov byte [rdi + 4], 0
+    mov byte [rdi + 5], 0x8E
+
+    shr rax, 16
+    mov word [rdi + 6], ax
+
+    shr rax, 16
+    mov dword [rdi + 8], eax
+
+    mov dword [rdi + 12], 0
+
+    ; Load IDTR
+    sub rsp, 16
+    mov word [rsp], 0x0FFF ; 4095
+    lea rax, [rel temp_idt]
+    mov [rsp + 2], rax
+    lidt [rsp]
+    add rsp, 16
+
+    ret
+
+load_gdt:
+    sub rsp, 16
+
+    mov word [rsp], gdt_end - gdt_start - 1
+    lea rax, [rel gdt_start]
+    mov [rsp+2], rax
+    lgdt [rsp]
+
+    add rsp, 16
+
+    push qword 0x08
+    lea rax, [rel .reload_cs]
+    push rax
+
+    ; Reload CS
+    retfq ; FarReturn to .reload_cs
+
+    .reload_cs:
+        mov ax, 0x10
+        mov ds, ax ; fault here
+        mov es, ax
+        mov ss, ax
+
+        xor eax, eax
+        mov fs, ax
+        mov gs, ax
+
+    ret
+
+isr_fatal:
+    cli
+
+halt:
+    hlt
+    jmp halt
+
+com_print:
+    push rbx
+    push rbp
+
+    mov al, [rdi] ; AL has the character
+    test al, al
+    jz .done
+
+    push rdi
+    mov dil, al
+    call com1_putchar
+    call com2_putchar
+    pop rdi
+
+    inc rdi
+    jmp com_print
+
+    .done:
+    pop rbp
+    pop rbx
+    ret
+
+com1_putchar:
+    push rbx
+    push rbp
+
+    mov bl, dil     ; rdi has the character
+    mov dx, 0x3FD
+    .wait:
+        in al, dx
+        test al, 0x20
+        jz .wait
+    mov dx, 0x3F8
+    mov al, bl      ; loading the character
+    out dx, al      ; Printing to COM1
+
+    pop rbp
+    pop rbx
+    ret
+
+com2_putchar:
+    push rbx
+    push rbp
+
+    mov bl, dil     ; rdi has the character
+    mov dx, 0x2FD
+    .wait:
+        in al, dx
+        test al, 0x20
+        jz .wait
+    mov dx, 0x2F8
+    mov al, bl      ; loading the character
+    out dx, al      ; Printing to COM1
+
+    pop rbp
+    pop rbx
+    ret
 
 fill_color:
     mov rax, rdi

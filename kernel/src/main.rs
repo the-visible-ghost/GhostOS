@@ -1,21 +1,20 @@
 #![no_std]
 #![no_main]
+#![allow(dead_code, unreachable_code)]
 
 extern crate common;
 
 mod bootstrap;
-mod memory;
 
 use core::panic::PanicInfo;
 
-#[unsafe(no_mangle)]
-pub extern "sysv64" fn kernel_main(boot_info: &mut common::BootInfo) -> ! {
-    let mut i: usize = 0;
-    while i < 1920 * 1080 {
-        // boot_info.framebuffer.frame[i] = (255 << 24) | ((i as u32) << 16) | ((i as u32) << 8);
-        i += 1;
-    }
+unsafe extern "sysv64" {
+    #[allow(improper_ctypes)]
+    pub fn com_print(msg: *const u8);
+}
 
+#[unsafe(no_mangle)]
+pub extern "sysv64" fn kernel_main(boot_info: &mut common::BootInfo) {
     boot_info.framebuffer.test1();
 
     // TODO: Before anything could be executed, take over paging
@@ -34,6 +33,6 @@ pub extern "sysv64" fn kernel_main(boot_info: &mut common::BootInfo) -> ! {
 }
 
 #[panic_handler]
-fn _panic(_info: &PanicInfo) -> ! {
+fn panic(_info: &PanicInfo) -> ! {
     loop {}
 }
