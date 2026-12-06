@@ -1,7 +1,10 @@
 use alloc::vec::Vec;
 use core::fmt::Write;
 use elf::{ElfBytes, endian::AnyEndian};
-use uefi::{boot, cstr16};
+use uefi::{
+    boot, cstr16,
+    mem::memory_map::{MemoryMap, MemoryMapMut},
+};
 
 use crate::state::State;
 
@@ -35,12 +38,12 @@ pub fn boot(state: &mut State) {
         .unwrap();
 
     let image_size = max_vaddr - min_vaddr;
-    let page_count = image_size.div_ceil(4096) as usize;
+    let page_count = image_size.div_ceil(4096);
 
     let pages = boot::allocate_pages(
         boot::AllocateType::AnyPages,
         boot::MemoryType::LOADER_DATA,
-        page_count,
+        page_count as usize,
     )
     .expect("Cannot allocate kernel pages");
 
@@ -73,6 +76,13 @@ pub fn boot(state: &mut State) {
         },
     );
 
+    // let mut uefi_mmap =
+    //     boot::memory_map(boot::MemoryType::LOADER_DATA).expect("Cant get UEFI memory map");
+    // uefi_mmap.sort();
+    // for entry in uefi_mmap.entries() {
+    //     log::info!("{:?}", entry);
+    // }
+
     // Launching kernel
     unsafe {
         let kernel: extern "sysv64" fn(&common::BootInfo) -> ! = core::mem::transmute(kernel_entry);
@@ -80,9 +90,22 @@ pub fn boot(state: &mut State) {
             writeln!(stdout, "--- --- --- Launching GhostOS Kernel --- --- ---\n")
         });
 
+        let mmap = boot::exit_boot_services(None);
+
         kernel(&common::BootInfo {
             framebuffer,
-            memory_map: boot::exit_boot_services(None),
+            page_count,
+            alloc_base: pages.as_ptr() as u64,
+            memory_map: common::mmap::MemoryMap {
+                buf: mmap.buffer(),
+                meta: common::mmap::MemoryMapMeta {
+                    map_size: mmap.meta().map_size,
+                    desc_size: mmap.meta().desc_size,
+                    map_key: core::mem::transmute(mmap.meta().map_key),
+                    desc_version: mmap.meta().desc_version,
+                },
+                len: mmap.len(),
+            },
             prog_headers: prog_headers.as_slice(),
         });
     }

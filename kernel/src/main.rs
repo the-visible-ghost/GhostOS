@@ -5,6 +5,7 @@
 extern crate common;
 
 mod bootstrap;
+mod memory;
 
 use core::panic::PanicInfo;
 
@@ -15,7 +16,7 @@ unsafe extern "sysv64" {
 
 #[unsafe(no_mangle)]
 pub extern "sysv64" fn kernel_main(boot_info: &mut common::BootInfo) {
-    boot_info.framebuffer.test1();
+    boot_info.framebuffer.test2();
 
     // TODO: Before anything could be executed, take over paging
     // or else non-inline function calls will page fault immediately

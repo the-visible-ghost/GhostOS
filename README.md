@@ -2,4 +2,4 @@
 
 Just me having fun.
 
-## REMINDER TO MYSELF: BUILD FIRST, OPTIMIZE LATER
+## > WORKS ON MY MACHINE :P

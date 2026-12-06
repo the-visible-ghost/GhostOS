@@ -6,4 +6,3 @@ edition = "2024"
 [dependencies]
 ab_glyph = { version = "0.2.32", default-features = false, features = ["libm"] }
 hashbrown = "0.17.1"
-uefi = "0.41.0"

@@ -9,7 +9,7 @@ section .bss
 
     ; Kernel Stack
     align 16
-    stack_bottom: resb 0x100000 ; 1 MB
+    stack_bottom: resb 0x500000 ; 5 MB
     stack_top:
 
     ; Temp IDT
@@ -18,10 +18,13 @@ section .bss
 
 section .text
     global _start
+
+    global halt:function
     global com_print:function
     global isr_fatal:function
     global load_gdt:function
     global load_temp_idt:function
+    global load_page_tables:function
 
     extern bootstrap
     extern kernel_main
@@ -50,6 +53,7 @@ _start:
     push rdi
     lea rsi, [rel gdt_start]
     mov rdx, 5
+    ; mov rcx, [rdi+96]
     call bootstrap
     pop rdi
 
@@ -67,7 +71,8 @@ _start:
 
 
     sub rsp, 8 ; align stack
-    call kernel_main
+    movabs rax, kernel_main
+    call rax
     add rsp, 8 ; again mis-align
     pop rbp
 
@@ -111,21 +116,37 @@ load_gdt:
     add rsp, 16
 
     push qword 0x08
-    lea rax, [rel .reload_cs]
+    lea rax, [rel reload_cs]
     push rax
 
-    ; Reload CS
-    retfq ; FarReturn to .reload_cs
+    retfq ; Reload CS
 
-    .reload_cs:
-        mov ax, 0x10
-        mov ds, ax ; fault here
-        mov es, ax
-        mov ss, ax
+load_page_tables:
+    mov cr3, rdi
 
-        xor eax, eax
-        mov fs, ax
-        mov gs, ax
+    .flush_full_TLB
+        mov rax, cr4
+        btr rax, 7
+        mov cr4, rax
+
+        bts rax, 7
+        mov cr4, rax
+
+    push qword 0x08
+    lea rax, [rel reload_cs]
+    push rax
+
+    retfq ; Reload CS
+
+reload_cs:
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+
+    xor eax, eax
+    mov fs, ax
+    mov gs, ax
 
     ret
 
