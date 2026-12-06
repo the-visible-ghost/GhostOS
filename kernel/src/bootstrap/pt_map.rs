@@ -6,7 +6,7 @@ use crate::memory::pmm::PhysicalAddress;
 pub fn linear(
     pml4: &mut PageTable,
     mmu: &mut memory::MMU,
-    virt: *mut u8,
+    virt: *const u8,
     phys: PhysicalAddress,
     count: usize,
     flags: u32,

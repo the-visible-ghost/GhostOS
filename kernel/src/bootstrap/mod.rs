@@ -59,6 +59,16 @@ pub extern "sysv64" fn bootstrap(boot_info: &mut BootInfo, gdt: *mut gdt::GdtEnt
         0b10,
     );
 
+    // identity Map UEFI Memory Map
+    pt_map::linear(
+        pml4,
+        &mut mmu,
+        boot_info.memory_map.buf.as_ptr(),
+        memory::pmm::PhysicalAddress(boot_info.memory_map.buf.as_ptr() as u64),
+        boot_info.framebuffer.frame.len() >> 12,
+        0b10,
+    );
+
     // Setup GDT
     let gdt = unsafe { core::slice::from_raw_parts_mut(gdt, gdt_len as usize) };
     gdt::setup_gdt(gdt);
