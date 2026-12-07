@@ -7,10 +7,10 @@ use common::BootInfo;
 use crate::memory::{self, paging::PageTable, pmm::PhysicalAddress};
 
 unsafe extern "sysv64" {
-    unsafe fn halt(a: *mut u64);
+    unsafe fn halt();
     unsafe fn load_gdt();
     unsafe fn load_temp_idt();
-    unsafe fn load_page_tables(pml4: *mut PageTable);
+    unsafe fn load_page_tables(pml4: PhysicalAddress);
 }
 
 #[unsafe(no_mangle)]
@@ -73,13 +73,12 @@ pub extern "sysv64" fn bootstrap(boot_info: &mut BootInfo, gdt: *mut gdt::GdtEnt
     let gdt = unsafe { core::slice::from_raw_parts_mut(gdt, gdt_len as usize) };
     gdt::setup_gdt(gdt);
 
-    // Load GDT & Temp IDT
+    // Takeover Environment
     unsafe {
         load_gdt();
         load_temp_idt();
+        load_page_tables(PhysicalAddress(pml4 as *mut PageTable as u64));
     }
-
-    unsafe { load_page_tables(pml4 as *mut PageTable) };
 
     boot_info.framebuffer.test1();
 }

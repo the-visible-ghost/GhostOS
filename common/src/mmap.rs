@@ -1,3 +1,5 @@
+use core::fmt;
+
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy)]
 pub struct MemoryType(pub u32);
@@ -51,11 +53,21 @@ impl MemoryMapMeta {
     }
 }
 
-#[derive(Debug)]
 pub struct MemoryMap<'mmap> {
     pub buf: &'mmap [u8],
     pub meta: MemoryMapMeta,
     pub len: usize,
+}
+
+impl fmt::Debug for MemoryMap<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MemoryMap")
+            .field("buf_ptr", &self.buf.as_ptr())
+            .field("buf_len", &self.buf.len())
+            .field("meta", &self.meta)
+            .field("len", &self.len)
+            .finish()
+    }
 }
 
 impl MemoryMap<'_> {

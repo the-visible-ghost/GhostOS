@@ -2,18 +2,18 @@ default rel
 bits 64
 
 section .bss
-    ; GDT
-    align 8
-    gdt_start: resq 5
-    gdt_end:
-
     ; Kernel Stack
     align 16
-    stack_bottom: resb 0x500000 ; 5 MB
+    stack_bottom: resb 0x100000 ; 1 MB
     stack_top:
 
     ; Temp IDT
     temp_idt: resb 0x1000
+
+    ; GDT
+    align 8
+    gdt_start: resq 5
+    gdt_end:
 
 
 section .text
@@ -21,6 +21,9 @@ section .text
 
     global halt:function
     global com_print:function
+    global com_write:function
+    global com1_putchar:function
+    global com2_putchar:function
     global isr_fatal:function
     global load_gdt:function
     global load_temp_idt:function
@@ -58,7 +61,7 @@ _start:
     pop rdi
 
     ; Enable IRQs
-    ; sti
+    sti
 
 
     ; Gradient Cyan -> Blue Start
@@ -124,7 +127,7 @@ load_gdt:
 load_page_tables:
     mov cr3, rdi
 
-    .flush_full_TLB
+    .flush_full_TLB:
         mov rax, cr4
         btr rax, 7
         mov cr4, rax
@@ -132,11 +135,13 @@ load_page_tables:
         bts rax, 7
         mov cr4, rax
 
-    push qword 0x08
-    lea rax, [rel reload_cs]
-    push rax
+    ret
 
-    retfq ; Reload CS
+    ; push qword 0x08
+    ; lea rax, [rel reload_cs]
+    ; push rax
+    ;
+    ; retfq ; Reload CS
 
 reload_cs:
     mov ax, 0x10
@@ -156,6 +161,32 @@ isr_fatal:
 halt:
     hlt
     jmp halt
+
+
+com_write:
+    test rsi, rsi
+    jz .done
+
+    .loop:
+        mov al, [rdi]
+
+        push rdi
+        push rsi
+
+        mov dil, al
+        call com1_putchar
+        call com2_putchar
+
+        pop rsi
+        pop rdi
+
+        inc rdi
+        dec rsi
+
+        jnz .loop
+
+    .done:
+        ret
 
 com_print:
     push rbx

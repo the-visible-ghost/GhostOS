@@ -1,6 +1,7 @@
 use super::Position;
 use super::color::Color;
 
+use core::fmt;
 // use alloc::vec::Vec;
 
 #[derive(Debug, Clone, Copy)]
@@ -37,15 +38,29 @@ impl From<(usize, usize)> for Resolution {
     }
 }
 
-#[derive(Debug)]
 pub struct Buffer<T> {
     pub frame: T,
     pub res: Resolution,
     pitch: usize,
 }
 
+impl<T> fmt::Debug for Buffer<T>
+where
+    T: AsRef<[Color]>,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let frame = self.frame.as_ref();
+
+        f.debug_struct("Buffer")
+            .field("frame_ptr", &frame.as_ptr())
+            .field("frame_len", &frame.len())
+            .field("res", &self.res)
+            .field("pitch", &self.pitch)
+            .finish()
+    }
+}
+
 pub type BufferRef<'a> = Buffer<&'a mut [Color]>;
-// pub type BufferOwned = Buffer<Vec<Color>>;
 
 impl<T> Buffer<T>
 where

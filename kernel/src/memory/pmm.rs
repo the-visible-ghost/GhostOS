@@ -6,6 +6,7 @@ use common::mmap::{MemoryEntry, MemoryMap};
 #[derive(Clone, Copy)]
 pub struct PageIndex(u64);
 
+#[repr(transparent)]
 #[derive(Clone, Copy)]
 pub struct PhysicalAddress(pub u64);
 
@@ -41,6 +42,7 @@ impl PFA {
     }
 }
 
+// Physical Memory Manager
 pub struct PMM {
     pfa: PFA,
 }
